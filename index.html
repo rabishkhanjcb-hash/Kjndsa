@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deposit Page</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <div class="loader-overlay" id="loaderOverlay">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <p id="loaderText">Loading Page...</p>
+        </div>
+    </div>
+
+    <div class="main-container deposit-page hidden">
+        <div class="background-animation"></div>
+
+        <div class="page-card">
+            <div class="card-header">
+                <h2><i class="fas fa-wallet"></i> Deposit</h2>
+                <p>Add funds to your account securely</p>
+                <div class="back-button" onclick="history.back()">
+                    <i class="fas fa-arrow-left"></i>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <!-- User Image Upload Box -->
+                <div class="input-group upload-box">
+                    <label for="uploadImage"><i class="fas fa-cloud-upload-alt"></i> Upload Screenshot of Payment </label>
+                    <input type="file" id="uploadImage" accept="image/*" class="file-input">
+                    <div class="upload-area" onclick="document.getElementById('uploadImage').click()">
+                        <p id="fileName">Click to upload image</p>
+                        <i class="fas fa-image upload-icon"></i>
+                        <img id="imagePreview" src="#" alt="Image Preview" class="hidden">
+                    </div>
+                    <span class="input-glow"></span>
+                </div>
+
+                <!-- Deposit ID -->
+                <div class="input-group">
+                    <label for="depositID"><i class="fas fa-hashtag"></i> Enter Game ID</label>
+                    <input type="text" id="depositID" placeholder="Enter Deposit ID">
+                    <span class="input-glow"></span>
+                </div>
+
+                <!-- UTR Number -->
+                <div class="input-group">
+                    <label for="utrNumber"><i class="fas fa-receipt"></i> Enter UTR Number</label>
+                    <input type="text" id="utrNumber" placeholder="Enter UTR Number">
+                    <span class="input-glow"></span>
+                </div>
+
+                <!-- Select Deposit Amount / Manual Input -->
+                <div class="input-group amount-group">
+                    <label for="depositAmount"><i class="fas fa-coins"></i> Select Deposit Amount</label>
+                    <div class="amount-options">
+                        <select id="depositAmountSelect">
+                            <option value="">Select Amount</option>
+                            <option value="100">₹ 100</option>
+                            <option value="200">₹ 200</option>
+                            <option value="300">₹ 300</option>
+                            <option value="400">₹ 400</option>
+                            <option value="500">₹ 500</option>
+                            <option value="600">₹ 600</option>
+                            <option value="700">₹ 700</option>
+                            <option value="800">₹ 800</option>
+                            <option value="900">₹ 900</option>
+                            <option value="1000">₹ 1000</option>
+                        </select>
+                        <input type="number" id="manualAmount" placeholder="Or enter manually" disabled>
+                    </div>
+                    <span class="input-glow"></span>
+                </div>
+
+                <!-- NEW: Enter Transaction ID -->
+                <div class="input-group">
+                    <label for="transactionID"><i class="fas fa-money-check-alt"></i> Enter Transaction ID</label>
+                    <input type="text" id="transactionID" placeholder="Enter Transaction ID">
+                    <span class="input-glow"></span>
+                </div>
+
+                <!-- "SENDING" Button -->
+                <button class="action-button sending-button" id="sendDepositBtn" disabled>
+                    SENDING
+                    <span class="button-glow"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Page Loading Animation ---
+        window.addEventListener('load', () => {
+            const loaderOverlay = document.getElementById('loaderOverlay');
+            const mainContainer = document.querySelector('.main-container');
+            loaderOverlay.classList.add('fade-out');
+            setTimeout(() => {
+                loaderOverlay.style.display = 'none';
+                mainContainer.classList.remove('hidden');
+                mainContainer.classList.add('fade-in');
+            }, 500); // Duration of fade-out animation
+        });
+
+        // --- Input Focus Glow Effect ---
+        document.querySelectorAll('.input-group input, .input-group select').forEach(input => {
+            input.addEventListener('focus', () => {
+                input.closest('.input-group').classList.add('focused');
+            });
+            input.addEventListener('blur', () => {
+                input.closest('.input-group').classList.remove('focused');
+            });
+        });
+
+        // --- Image Upload Preview ---
+        document.getElementById('uploadImage').addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            const fileNameSpan = document.getElementById('fileName');
+            const imagePreview = document.getElementById('imagePreview');
+            const uploadArea = document.querySelector('.upload-area');
+            const uploadIcon = document.querySelector('.upload-icon');
+
+            if (file) {
+                fileNameSpan.textContent = file.name;
+                uploadIcon.classList.add('hidden'); // Hide icon
+                imagePreview.classList.remove('hidden');
+                imagePreview.src = URL.createObjectURL(file);
+                imagePreview.onload = () => {
+                    if (imagePreview.naturalHeight > 150) {
+                        uploadArea.style.height = '200px';
+                        imagePreview.style.objectFit = 'contain';
+                    } else {
+                        uploadArea.style.height = 'auto';
+                        imagePreview.style.objectFit = 'cover';
+                    }
+                };
+            } else {
+                fileNameSpan.textContent = 'Click to upload image';
+                uploadIcon.classList.remove('hidden'); // Show icon
+                imagePreview.classList.add('hidden');
+                imagePreview.src = '#';
+                uploadArea.style.height = '120px';
+            }
+            checkFormValidity(); // Check validity after image upload
+        });
+
+        // --- Amount Select vs. Manual Input Logic ---
+        const depositAmountSelect = document.getElementById('depositAmountSelect');
+        const manualAmountInput = document.getElementById('manualAmount');
+
+        depositAmountSelect.addEventListener('change', function() {
+            if (this.value) { // If an option is selected
+                manualAmountInput.value = ''; // Clear manual input
+                manualAmountInput.disabled = true; // Disable manual input
+                manualAmountInput.style.backgroundColor = 'rgba(255, 255, 255, 0.03)'; // Dim disabled input
+            } else {
+                manualAmountInput.disabled = false; // Enable manual input
+                manualAmountInput.style.backgroundColor = 'rgba(255, 255, 255, 0.05)'; // Normal background
+            }
+            checkFormValidity(); // Check validity after amount change
+        });
+
+        manualAmountInput.addEventListener('input', function() {
+            if (this.value) { // If manual input has a value
+                depositAmountSelect.value = ''; // Clear selection
+                depositAmountSelect.style.backgroundColor = 'rgba(255, 255, 255, 0.03)'; // Dim disabled select (visual)
+            } else {
+                depositAmountSelect.style.backgroundColor = 'rgba(255, 255, 255, 0.05)'; // Normal background
+            }
+            checkFormValidity(); // Check validity after manual amount input
+        });
+
+        // --- Form Validation and Button Enable/Disable ---
+        const depositIDInput = document.getElementById('depositID');
+        const utrNumberInput = document.getElementById('utrNumber');
+        const transactionIDInput = document.getElementById('transactionID');
+        const sendDepositBtn = document.getElementById('sendDepositBtn');
+        const uploadImageInput = document.getElementById('uploadImage');
+
+        const allInputs = [depositIDInput, utrNumberInput, transactionIDInput, depositAmountSelect, manualAmountInput];
+
+        function checkFormValidity() {
+            const isImageUploaded = uploadImageInput.files.length > 0;
+            const isDepositIDFilled = depositIDInput.value.trim() !== '';
+            const isUtrNumberFilled = utrNumberInput.value.trim() !== '';
+            const isTransactionIDFilled = transactionIDInput.value.trim() !== '';
+            const isAmountSelected = depositAmountSelect.value !== '' || (manualAmountInput.value.trim() !== '' && manualAmountInput.value.trim() > 0);
+
+            if (isImageUploaded && isDepositIDFilled && isUtrNumberFilled && isTransactionIDFilled && isAmountSelected) {
+                sendDepositBtn.disabled = false;
+                sendDepositBtn.style.background = 'var(--gradient-bg)'; // Re-enable gradient
+            } else {
+                sendDepositBtn.disabled = true;
+                sendDepositBtn.style.background = 'gray'; // Show as disabled
+            }
+        }
+
+        // Add event listeners to all relevant inputs for validation
+        allInputs.forEach(input => {
+            input.addEventListener('input', checkFormValidity);
+            input.addEventListener('change', checkFormValidity); // For select element
+        });
+
+        // Initial check on page load
+        checkFormValidity();
+
+        // --- SENDING Button Logic ---
+        document.getElementById('sendDepositBtn').addEventListener('click', function() {
+            const button = this;
+            const originalText = button.innerHTML; // Store original button content
+
+            // Disable button and show loading animation
+            button.innerHTML = '<div class="btn-spinner"></div> SENDING';
+            button.disabled = true;
+            button.classList.add('is-sending');
+
+            // Simulate sending delay
+            setTimeout(() => {
+                // Change button to "Successful"
+                button.innerHTML = '<i class="fas fa-check-circle"></i> Successful!';
+                button.classList.add('is-success');
+                button.classList.remove('is-sending');
+
+                // Clear form details after successful message
+                setTimeout(() => {
+                    // Clear all input fields
+                    depositIDInput.value = '';
+                    utrNumberInput.value = '';
+                    transactionIDInput.value = '';
+                    depositAmountSelect.value = ''; // Reset select
+                    manualAmountInput.value = ''; // Clear manual amount
+                    manualAmountInput.disabled = true; // Re-disable manual input
+                    manualAmountInput.style.backgroundColor = 'rgba(255, 255, 255, 0.03)';
+                    depositAmountSelect.style.backgroundColor = 'rgba(255, 255, 255, 0.05)';
+
+                    // Clear image upload preview
+                    const fileNameSpan = document.getElementById('fileName');
+                    const imagePreview = document.getElementById('imagePreview');
+                    const uploadIcon = document.querySelector('.upload-icon');
+                    const uploadArea = document.querySelector('.upload-area');
+
+                    uploadImageInput.value = ''; // Clear file input
+                    fileNameSpan.textContent = 'Click to upload image';
+                    uploadIcon.classList.remove('hidden');
+                    imagePreview.classList.add('hidden');
+                    imagePreview.src = '#';
+                    uploadArea.style.height = '120px';
+
+                    // Reset button to original state and re-check validity (which will disable it)
+                    button.innerHTML = originalText;
+                    button.classList.remove('is-success');
+                    checkFormValidity(); // This will disable the button again
+                    alert("Deposit successful!"); // Optional: for user confirmation before any redirection
+                    // In a real application, you might redirect here:
+                    // window.location.href = "next_page.html";
+
+                }, 1500); // 1.5 seconds to show "Successful!" then clear fields
+            }, 3000); // Simulate 3 seconds for sending
+        });
+
+    </script>
+</body>
+</html>
